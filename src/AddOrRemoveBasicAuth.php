@@ -48,7 +48,7 @@ class AddOrRemoveBasicAuth implements Flushable
 
     private const string SHARED_SECRET_DIRECTIVE_NOT_SET = '# No shared secret configured.';
 
-    private static string $htpasswd_path = '/var/www/html';
+    private static string $htpasswd_path = '/container/application';
 
     /**
      * e.g. mysite.co.nz (without https!)
