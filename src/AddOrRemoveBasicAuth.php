@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunnysideup\BasicAuthBetter;
 
+use RuntimeException;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Config\Configurable;
@@ -265,13 +266,13 @@ class AddOrRemoveBasicAuth implements Flushable
         try {
             $instance->initialize();
             $instance->process();
-        } catch (Throwable $e) {
+        } catch (Throwable $throwable) {
             DB::alteration_message(
                 sprintf(
                     'Error processing BasicAuth configuration: %s (in %s:%d)',
-                    $e->getMessage(),
-                    $e->getFile(),
-                    $e->getLine()
+                    $throwable->getMessage(),
+                    $throwable->getFile(),
+                    $throwable->getLine()
                 ),
                 'deleted'
             );
@@ -386,14 +387,14 @@ class AddOrRemoveBasicAuth implements Flushable
 
         $hash = password_hash($this->password, PASSWORD_BCRYPT);
         if ($hash === false) {
-            throw new \RuntimeException('Could not hash BasicAuth password. Please check your .env file.');
+            throw new RuntimeException('Could not hash BasicAuth password. Please check your .env file.');
         }
 
         $line = $this->userName . ':' . $hash . PHP_EOL;
 
         $result = @file_put_contents($this->htpasswdPath, $line, LOCK_EX);
         if ($result === false) {
-            throw new \RuntimeException('Could not write .htpasswd file at: ' . $this->htpasswdPath);
+            throw new RuntimeException('Could not write .htpasswd file at: ' . $this->htpasswdPath);
         }
 
         @chmod($this->htpasswdPath, 0640);
@@ -401,7 +402,7 @@ class AddOrRemoveBasicAuth implements Flushable
         $this->logMessage('.htpasswd file created.');
 
         if ($passwordMissing) {
-            throw new \RuntimeException(PHP_EOL . PHP_EOL . 'Please set SS_BASIC_AUTH_PASSWORD in your .env file. Until then the site is locked for everyone (random password).' . PHP_EOL);
+            throw new RuntimeException(PHP_EOL . PHP_EOL . 'Please set SS_BASIC_AUTH_PASSWORD in your .env file. Until then the site is locked for everyone (random password).' . PHP_EOL);
         }
     }
 
@@ -417,7 +418,7 @@ class AddOrRemoveBasicAuth implements Flushable
     {
         $liveSiteHost = $this->normaliseHost((string) $this->config()->get('canonical_url'));
         if ($liveSiteHost === '') {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 PHP_EOL . PHP_EOL . 'Please set ' . self::class . ':canonical_url (e.g. mysite.co.nz) in YAML config. See: vendor/sunnysideup/basic-auth-better/_config/basic-auth-better.yml.example' . PHP_EOL
             );
         }
@@ -555,7 +556,7 @@ class AddOrRemoveBasicAuth implements Flushable
                 // NEVER authorise based on the Host header: it can be forged by anyone.
                 // 1. no .htpasswd file means that this server is not protected (e.g. live, dev): decided by the server, not by the visitor.
                 if (! preg_match('#^[A-Za-z0-9_./\-]+$#', $this->htpasswdPath)) {
-                    throw new \RuntimeException('The .htpasswd path contains unsupported characters: ' . $this->htpasswdPath);
+                    throw new RuntimeException('The .htpasswd path contains unsupported characters: ' . $this->htpasswdPath);
                 }
 
                 $outputLines[] = "  # No login required if there is no .htpasswd file (this site is not protected)";
@@ -682,7 +683,7 @@ class AddOrRemoveBasicAuth implements Flushable
             ] as $marker
         ) {
             if (str_contains($joined, $marker)) {
-                throw new \RuntimeException('Unreplaced .htaccess marker found: ' . $marker);
+                throw new RuntimeException('Unreplaced .htaccess marker found: ' . $marker);
             }
         }
     }
@@ -714,7 +715,7 @@ class AddOrRemoveBasicAuth implements Flushable
         }
 
         $whitelistedIPs = Config::inst()->get(self::class, 'shared_secret_whitelisted_ips') ?? [];
-        $whitelistedIPs = array_filter(array_map('trim', $whitelistedIPs));
+        $whitelistedIPs = array_filter(array_map(trim(...), $whitelistedIPs));
 
         $this->validateSharedSecret($sharedSecretHeader, $sharedSecretValue, $whitelistedIPs);
 
@@ -754,20 +755,20 @@ class AddOrRemoveBasicAuth implements Flushable
     private function validateSharedSecret(string $sharedSecretHeader, string $sharedSecretValue, array $whitelistedIPs): void
     {
         if (!str_starts_with($sharedSecretHeader, 'X-')) {
-            throw new \RuntimeException(self::ENV_SS_SHARED_SECRET_HEADER . ' must start with X-');
+            throw new RuntimeException(self::ENV_SS_SHARED_SECRET_HEADER . ' must start with X-');
         }
         if (!preg_match('/^[a-zA-Z0-9-]+$/', $sharedSecretHeader)) {
-            throw new \RuntimeException(self::ENV_SS_SHARED_SECRET_HEADER . ' must be alphanumeric and dashes i.e. a-z, A-Z, 0-9, - and MUST NOT contains symbols or spaces');
+            throw new RuntimeException(self::ENV_SS_SHARED_SECRET_HEADER . ' must be alphanumeric and dashes i.e. a-z, A-Z, 0-9, - and MUST NOT contains symbols or spaces');
         }
         if (strlen($sharedSecretValue) < 25) {
-            throw new \RuntimeException(self::ENV_SS_SHARED_SECRET_VALUE . ' needs to be at least 25 characters long');
+            throw new RuntimeException(self::ENV_SS_SHARED_SECRET_VALUE . ' needs to be at least 25 characters long');
         }
         if (!preg_match('/^[a-zA-Z0-9]+$/', $sharedSecretValue)) {
-            throw new \RuntimeException(self::ENV_SS_SHARED_SECRET_VALUE . ' must be alphanumeric i.e. a-z, A-Z, 0-9 and MUST NOT contains symbols or spaces');
+            throw new RuntimeException(self::ENV_SS_SHARED_SECRET_VALUE . ' must be alphanumeric i.e. a-z, A-Z, 0-9 and MUST NOT contains symbols or spaces');
         }
         foreach ($whitelistedIPs as $ip) {
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-                throw new \RuntimeException('Invalid IP address in shared_secret_whitelisted_ips: ' . $ip);
+                throw new RuntimeException('Invalid IP address in shared_secret_whitelisted_ips: ' . $ip);
             }
         }
     }
