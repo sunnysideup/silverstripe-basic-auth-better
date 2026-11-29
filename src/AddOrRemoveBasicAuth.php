@@ -79,7 +79,11 @@ class AddOrRemoveBasicAuth implements Flushable
      *
      * @var array<int, string>
      */
-    private static array $legit_sub_domains = [];
+    private static array $legit_sub_domains = [
+        'test',
+        'staging',
+        'dev',
+    ];
 
     /**
      * Optional: additional legit hosts (won't canonical-redirect).
