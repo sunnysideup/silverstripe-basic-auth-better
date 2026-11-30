@@ -809,16 +809,6 @@ class AddOrRemoveBasicAuth implements Flushable
         return $bool ?? true;
     }
 
-    private function wwwVsNonWww(string $host): string
-    {
-        $host = trim($host);
-        if (str_starts_with(strtolower($host), 'www.')) {
-            return substr($host, 4);
-        }
-
-        return 'www.' . $host;
-    }
-
     private function logMessage(string $message): void
     {
         if ((bool) $this->config()->get('debug')) {
