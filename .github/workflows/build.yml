@@ -1,0 +1,60 @@
+name: Silverstripe 6 Build Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - name: (dev) Build
+            env: dev
+            dotenv: |
+              SS_BASIC_AUTH_PASSWORD="foo"
+            app-config: |
+              Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
+                canonical_url: test.example.com
+                dev_exclusions:
+                  - .ss4
+                  - .ss6
+            script: |
+              grep -qF '##### SHARED SECRET PLACEHOLDER #####' "$2" || error_exit 'Shared secret placeholder not found'
+              grep -qF '(\.localhost|\.ss4|\.ddev\.site|\.ss6)' "$2" || error_exit 'Expected excluded domain format not found'
+              ! grep -qF '(\.localhost|\.ss4|\.ddev\.site)' "$2" || error_exit 'Unexpected excluded domain found'
+
+          - name: (dev) canonical_url is not set
+            env: dev
+            dotenv: |
+              SS_BASIC_AUTH_PASSWORD="foo"
+            app-config: |
+              Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
+                htpasswd_path: /tmp
+            script: |
+              grep -qE 'Please set .+:canonical_url (.+) in YAML config' "$1" || error_exit 'Expected error message not found'
+              ! grep -qF '# START BASIC AUTH PROTECTION' "$2" || error_exit 'Unexpected basic auth protection block'
+
+          - name: (test) Basic auth already enabled
+            env: test
+            dotenv: |
+              SS_BASIC_AUTH_PASSWORD="foo"
+              SS_USE_BASIC_AUTH="true"
+            app-config: |
+              Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
+                canonical_url: test.example.com
+                htpasswd_path: /tmp
+            script: |
+              grep -qF 'BasicAuth is enabled elsewhere' "$1" || error_exit 'Expected error message not found'
+              ! grep -qF '# START BASIC AUTH PROTECTION' "$2" || error_exit 'Unexpected basic auth protection block'
+
+    name: ${{ matrix.name }}
+
+    uses: ./.github/workflows/build-ss6-module.yml
+    with:
+      php: '8.4'
+      env: ${{ matrix.env }}
+      dotenv: ${{ matrix.dotenv }}
+      app-config: ${{ matrix.app-config }}
+      script: ${{ matrix.script }}

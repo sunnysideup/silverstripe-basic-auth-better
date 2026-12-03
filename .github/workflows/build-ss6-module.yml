@@ -1,0 +1,118 @@
+on:
+  workflow_call:
+    inputs:
+      php:
+        description: 'PHP version'
+        type: string
+        required: false
+        default: '8.3'
+      env:
+        description: 'Silverstripe environment'
+        type: string
+        required: false
+        default: 'dev'
+      db:
+        description: 'Database service image'
+        type: string
+        required: false
+        default: 'mariadb:11.8'
+      dotenv:
+        description: 'Additional .env contents (multiline string)'
+        type: string
+        required: false
+        default: ''
+      app-config:
+        description: 'Additional app configs (multiline string)'
+        type: string
+        required: false
+        default: ''
+      script:
+        description: 'Additional script to run'
+        type: string
+        required: false
+        default: ''
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: PHP ${{ inputs.php }} > SS ${{ inputs.env }}
+
+    services:
+      db:
+        image: ${{ inputs.db }}
+        env:
+          MARIADB_ROOT_PASSWORD: pass
+          MARIADB_DATABASE: testdb
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=2s --health-timeout=2s --health-retries=15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: module
+
+      - name: Set up PHP ${{ inputs.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php }}
+          extensions: pdo_mysql, mysqli, intl, gd, mbstring, curl, zip, dom, fileinfo, xml, simplexml
+          ini-values: memory_limit=512M
+          coverage: none
+
+      - name: Create Silverstripe project
+        run: |
+          echo "::group::Composer create-project"
+          composer create-project --no-interaction "silverstripe/installer:^6" app-test
+          echo "::endgroup::"
+          echo "::group::Generate .env"
+          cd app-test
+          ss_ver=$(composer show --locked --format=json silverstripe/framework 2>/dev/null | jq -r '.versions[0]')
+          echo "# Silverstripe $ss_ver"                   | tee    .env
+          echo 'SS_ENVIRONMENT_TYPE="${{ inputs.env }}"'  | tee -a .env
+          echo 'SS_DATABASE_CLASS="MySQLDatabase"'        | tee -a .env
+          echo 'SS_DATABASE_SERVER="127.0.0.1"'           | tee -a .env
+          echo 'SS_DATABASE_USERNAME="root"'              | tee -a .env
+          echo 'SS_DATABASE_PASSWORD="pass"'              | tee -a .env
+          echo 'SS_DATABASE_NAME="testdb"'                | tee -a .env
+          cat << 'EOF' | tee -a .env
+          ${{ inputs.dotenv }}
+          EOF
+          echo "::endgroup::"
+          echo "::group::Generate app config"
+          mkdir -p app/_config
+          cat << 'EOF' | tee app/_config/build-ss6-config.yml
+          ${{ inputs.app-config }}
+          EOF
+          echo "::endgroup::"
+
+      - name: Install local module
+        working-directory: app-test
+        run: |
+          ss_module_name=$(jq -r '.name' ../module/composer.json)
+          echo "Module name: $ss_module_name"
+          composer config --no-interaction repositories.local-module '{"type": "path", "url": "../module", "options": {"symlink": true}}'
+          composer require --no-interaction "${ss_module_name}:@dev"
+
+      - name: Run sake db:build
+        working-directory: app-test
+        run: |
+          echo "::group::Run sake db:build"
+          vendor/bin/sake db:build --flush 2>&1 | tee db-build.log
+          echo "::endgroup::"
+          echo "::group::Check .htaccess"
+          cat public/.htaccess
+          echo "::endgroup::"
+
+      - name: Run additional script
+        if: ${{ inputs.script != '' }}
+        working-directory: app-test
+        shell: bash
+        run: |
+          echo "::group::Run additional script"
+          bash -ex -o pipefail -s -- "$PWD/db-build.log" "$PWD/public/.htaccess" <<'EOF'
+          error_exit() { echo "$@" >&2; exit 1; }
+          ${{ inputs.script }}
+          EOF
+          echo "::endgroup::"
