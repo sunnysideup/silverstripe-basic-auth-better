@@ -23,6 +23,14 @@ Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
     excluded_from_basic_auth_hosts:
         - alsolive.mysite.co.nz
 
+    # your own rules, added just before everything else is sent to index.php.
+    # Example: serve a cached home page (a static file) instead of building it with PHP.
+    extra_htaccess_lines:
+        - 'RewriteCond %{DOCUMENT_ROOT}/cache/index.html -f'
+        - 'RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$'
+        - 'RewriteCond %{REQUEST_URI} ^/$'
+        - 'RewriteRule ^ cache/index.html [L]'
+
     # only change if you really have to!
     htaccess_files:
         - 'public/.htaccess'

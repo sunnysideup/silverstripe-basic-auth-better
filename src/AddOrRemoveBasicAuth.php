@@ -39,6 +39,8 @@ class AddOrRemoveBasicAuth implements Flushable
 
     private const string WWW_REDIRECT_MARKER = '# WWW REDIRECT HERE';
 
+    private const string EXTRA_RULES_MARKER = '# EXTRA RULES HERE';
+
     private const string ENV_SS_SHARED_SECRET_HEADER = 'SS_SHARED_SECRET_HEADER';
 
     private const string ENV_SS_SHARED_SECRET_VALUE = 'SS_SHARED_SECRET_VALUE';
@@ -103,6 +105,15 @@ class AddOrRemoveBasicAuth implements Flushable
     private static array $htaccess_files = [
         'public/.htaccess',
     ];
+
+    /**
+     * Your own .htaccess lines (e.g. RewriteCond / RewriteRule) for this site.
+     * They are added just before the rule that sends everything else to index.php,
+     * so they can serve a file (e.g. a cached page) instead of letting Silverstripe handle the request.
+     *
+     * @var array<int, string>
+     */
+    private static array $extra_htaccess_lines = [];
 
     /**
      * @var array<int, string>
@@ -213,7 +224,11 @@ class AddOrRemoveBasicAuth implements Flushable
         '# Enable HTTP Basic authentication workaround for PHP running in CGI mode',
         'RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]',
         '',
-        '##################### 7. REDIRECT EVERYTHING WITHOUT EXACT FILE MATCH TO INDEX. ###################',
+        '##################### 7. EXTRA RULES FOR THIS SITE ###################',
+        '',
+        self::EXTRA_RULES_MARKER,
+        '',
+        '##################### 8. REDIRECT EVERYTHING WITHOUT EXACT FILE MATCH TO INDEX. ###################',
         '',
         '# Process through SilverStripe if no file with the requested name exists.',
         'RewriteCond %{REQUEST_FILENAME} !-f',
@@ -556,6 +571,13 @@ class AddOrRemoveBasicAuth implements Flushable
                 continue;
             }
 
+            if ($trimmed === self::EXTRA_RULES_MARKER) {
+                foreach ((array) $this->config()->get('extra_htaccess_lines') as $extraLine) {
+                    $outputLines[] = (string) $extraLine;
+                }
+                continue;
+            }
+
             if ($trimmed === self::ADD_HOSTS_MARKER) {
                 // NEVER authorise based on the Host header: it can be forged by anyone.
                 // 1. no .htpasswd file means that this server is not protected (e.g. live, dev): decided by the server, not by the visitor.
@@ -684,6 +706,7 @@ class AddOrRemoveBasicAuth implements Flushable
                 self::DEV_EXCLUSIONS_MARKER,
                 self::LIST_OF_LEGIT_SITES_MARKER,
                 self::LIVE_SITE_HOST_MARKER,
+                self::EXTRA_RULES_MARKER,
             ] as $marker
         ) {
             if (str_contains($joined, $marker)) {
