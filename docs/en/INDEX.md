@@ -23,6 +23,7 @@ Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
     excluded_from_basic_auth_hosts:
         - alsolive.mysite.co.nz
 
+<<<<<<< HEAD
     # your own rules, added just before everything else is sent to index.php.
     # Example: serve a cached home page (a static file) instead of building it with PHP.
     extra_htaccess_lines:
@@ -30,6 +31,12 @@ Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
         - 'RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$'
         - 'RewriteCond %{REQUEST_URI} ^/$'
         - 'RewriteRule ^ cache/index.html [L]'
+=======
+    # Requests from 127.0.0.1 / ::1 do not need to log in.
+    # Set to false if a reverse proxy runs on the same server as Apache
+    # (every visitor would then look like 127.0.0.1 and nobody would need to log in).
+    excluded_from_basic_auth_loopback: true
+>>>>>>> 7701105 (FIX: security updates)
 
     # only change if you really have to!
     htaccess_files:
