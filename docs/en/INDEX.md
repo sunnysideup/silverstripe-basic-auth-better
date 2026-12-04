@@ -23,6 +23,11 @@ Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
     excluded_from_basic_auth_hosts:
         - alsolive.mysite.co.nz
 
+    # Requests from 127.0.0.1 / ::1 do not need to log in.
+    # Set to false if a reverse proxy runs on the same server as Apache
+    # (every visitor would then look like 127.0.0.1 and nobody would need to log in).
+    excluded_from_basic_auth_loopback: true
+
     # only change if you really have to!
     htaccess_files:
         - 'public/.htaccess'

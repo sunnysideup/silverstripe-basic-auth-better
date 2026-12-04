@@ -93,6 +93,13 @@ class AddOrRemoveBasicAuth implements Flushable
     private static array $legit_sites = [];
 
     /**
+     * Do requests from 127.0.0.1 / ::1 skip the login?
+     * Set this to false if a reverse proxy runs on the same server as the web server,
+     * because then every visitor appears to come from 127.0.0.1 and nobody would have to log in.
+     */
+    private static bool $excluded_from_basic_auth_loopback = true;
+
+    /**
      * List of white-listed IP addresses that can bypass shared secret check.
      */
     private static array $shared_secret_whitelisted_ips = [];
@@ -566,8 +573,12 @@ class AddOrRemoveBasicAuth implements Flushable
                 $outputLines[] = "  # No login required if there is no .htpasswd file (this site is not protected)";
                 $outputLines[] = "  Require expr ! -f '" . $this->htpasswdPath . "'";
                 // 2. client address based exclusions
-                $outputLines[] = '  # No login required for these client addresses';
-                $outputLines[] = '  Require ip ' . implode(' ', $this->getExcludedIps());
+                $excludedIps = $this->getExcludedIps();
+                if ($excludedIps !== []) {
+                    $outputLines[] = '  # No login required for these client addresses';
+                    $outputLines[] = '  Require ip ' . implode(' ', $excludedIps);
+                }
+
                 continue;
             }
 
@@ -590,7 +601,7 @@ class AddOrRemoveBasicAuth implements Flushable
      */
     private function getExcludedIps(): array
     {
-        $ips = ['127.0.0.1', '::1'];
+        $ips = $this->config()->get('excluded_from_basic_auth_loopback') === false ? [] : ['127.0.0.1', '::1'];
         if (Director::isDev() && (bool) $this->config()->get('excluded_from_basic_auth_private_ranges_in_dev')) {
             $ips = array_merge($ips, ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
         }
