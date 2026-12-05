@@ -173,16 +173,16 @@ class AddOrRemoveBasicAuth implements Flushable
         '# 1) Proxy case (header present)',
         'RewriteCond %{HTTP:X-Forwarded-Proto} !^$',
         'RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]',
-        'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]',
+        'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]',
         '',
         '# 2) Direct-to-Apache case (no proxy header)',
         'RewriteCond %{HTTP:X-Forwarded-Proto} ^$',
         'RewriteCond %{HTTPS} !=on',
-        'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]',
+        'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]',
         '',
         '# 3) Canonical host',
         'RewriteCond %{HTTP_HOST} !^(' . self::LIST_OF_LEGIT_SITES_MARKER . ')$ [NC]',
-        'RewriteRule ^ https://' . self::LIVE_SITE_HOST_MARKER . '%{REQUEST_URI} [R=301,L]',
+        'RewriteRule ^ https://' . self::LIVE_SITE_HOST_MARKER . '%{REQUEST_URI} [R=302,L]',
         '',
         '##################### 3. BASIC AUTH #######################',
         '',
@@ -555,12 +555,12 @@ class AddOrRemoveBasicAuth implements Flushable
             $bareHost = preg_replace('#^www\.#', '', $liveSiteHost);
             $canonicalLines[] = 'RewriteCond %{HTTP_HOST} !^www\. [NC]';
             $canonicalLines[] = 'RewriteCond %{HTTP_HOST} ^' . preg_quote($bareHost, '/') . '$ [NC]';
-            $canonicalLines[] = 'RewriteRule ^ https://www.' . $bareHost . '%{REQUEST_URI} [R=301,L]';
+            $canonicalLines[] = 'RewriteRule ^ https://www.' . $bareHost . '%{REQUEST_URI} [R=302,L]';
             $canonicalLines[] = '';
         } else {
             $canonicalLines[] = '# Canonical redirect: enforce non-www';
             $canonicalLines[] = 'RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]';
-            $canonicalLines[] = 'RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]';
+            $canonicalLines[] = 'RewriteRule ^ https://%1%{REQUEST_URI} [R=302,L]';
             $canonicalLines[] = '';
         }
 
