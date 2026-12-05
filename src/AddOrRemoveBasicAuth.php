@@ -182,7 +182,7 @@ class AddOrRemoveBasicAuth implements Flushable
         '',
         '# 3) Canonical host',
         'RewriteCond %{HTTP_HOST} !^(' . self::LIST_OF_LEGIT_SITES_MARKER . ')$ [NC]',
-        'RewriteRule ^ https://' . self::LIVE_SITE_HOST_MARKER . '%{REQUEST_URI} [R=302,L]',
+        'RewriteRule ^ https://' . self::LIVE_SITE_HOST_MARKER . '%{REQUEST_URI} [R=301,L]',
         '',
         '##################### 3. BASIC AUTH #######################',
         '',
