@@ -2,6 +2,10 @@ name: Silverstripe 6 Build Test
 
 on:
   push:
+    paths-ignore:
+      - 'CONTRIBUTING.md'
+      - 'LICENSE'
+      - 'README.md'
   pull_request:
   workflow_dispatch:
 

@@ -1,6 +1,6 @@
 # Basic Auth Better and more Secure
 
-[![Build Status](https://travis-ci.org/sunnysideup/silverstripe-basic-auth-better.svg?branch=master)](https://travis-ci.org/sunnysideup/silverstripe-basic-auth-better)
+[![Build Status](https://github.com/sunnysideup/silverstripe-basic-auth-better/actions/workflows/build.yml/badge.svg)](https://github.com/sunnysideup/silverstripe-basic-auth-better/actions/workflows/build.yml)
 [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/sunnysideup/silverstripe-basic-auth-better/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/sunnysideup/silverstripe-basic-auth-better/?branch=master)
 [![codecov.io](https://codecov.io/github/sunnysideup/silverstripe-basic-auth-better/coverage.svg?branch=master)](https://codecov.io/github/sunnysideup/silverstripe-basic-auth-better?branch=master)
 
