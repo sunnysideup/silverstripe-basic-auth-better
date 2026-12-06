@@ -133,7 +133,7 @@ class AddOrRemoveBasicAuth implements Flushable
         '##################### 1. HEADERS ##########################',
         '',
         '# Force HTTPS in browsers (HSTS) - not on local dev hosts',
-        '<If "%{HTTP_HOST} !~ /(\.localhost|\.ss4|\.ddev\.site)$/i">',
+        '<If "%{HTTP_HOST} !~ ' . self::DEV_EXCLUSIONS_MARKER . '/i">',
         '    Header always set Strict-Transport-Security "max-age=31536000"',
         '</If>',
         '',
