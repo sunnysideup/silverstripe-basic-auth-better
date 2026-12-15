@@ -46,6 +46,12 @@ Sunnysideup\BasicAuthBetter\AddOrRemoveBasicAuth:
     # (every visitor would then look like 127.0.0.1 and nobody would need to log in).
     excluded_from_basic_auth_loopback: true
 
+    # URL paths (and everything below them) that do not need to log in.
+    # Use this for endpoints that check their own Authorization header (e.g. a Bearer key),
+    # because basic auth uses the same header and the two cannot be sent together.
+    excluded_from_basic_auth_paths:
+        - /api
+
     # only change if you really have to!
     htaccess_files:
         - 'public/.htaccess'

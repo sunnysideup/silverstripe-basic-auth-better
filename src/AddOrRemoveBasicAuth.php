@@ -102,6 +102,15 @@ class AddOrRemoveBasicAuth implements Flushable
     private static bool $excluded_from_basic_auth_loopback = true;
 
     /**
+     * URL paths (and everything below them) that do NOT require login, e.g. ['/api'].
+     * Use this for endpoints that do their own authentication with the Authorization header
+     * (e.g. a Bearer key): basic auth uses the same header, so the two cannot work together.
+     *
+     * @var array<int, string>
+     */
+    private static array $excluded_from_basic_auth_paths = [];
+
+    /**
      * List of white-listed IP addresses that can bypass shared secret check.
      */
     private static array $shared_secret_whitelisted_ips = [];
@@ -601,6 +610,11 @@ class AddOrRemoveBasicAuth implements Flushable
                     $outputLines[] = '  Require ip ' . implode(' ', $excludedIps);
                 }
 
+                // 3. path based exclusions
+                foreach ($this->getExcludedPathLines() as $pathLine) {
+                    $outputLines[] = $pathLine;
+                }
+
                 continue;
             }
 
@@ -616,6 +630,31 @@ class AddOrRemoveBasicAuth implements Flushable
         $this->assertNoMarkersRemain($outputLines);
 
         return $outputLines;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function getExcludedPathLines(): array
+    {
+        $paths = $this->normaliseList((array) $this->config()->get('excluded_from_basic_auth_paths'));
+        $lines = [];
+        foreach ($paths as $path) {
+            // only plain paths: the value ends up in an Apache regular expression
+            if (! preg_match('#^/[A-Za-z0-9_./\-]*$#', $path)) {
+                throw new RuntimeException('Unsupported character in excluded_from_basic_auth_paths: ' . $path);
+            }
+
+            $path = rtrim($path, '/');
+            if ($path === '') {
+                throw new RuntimeException('excluded_from_basic_auth_paths cannot exclude the whole site ("/").');
+            }
+
+            $lines[] = '  # No login required for this path';
+            $lines[] = '  Require expr %{REQUEST_URI} =~ m#^' . preg_quote($path, '#') . '(/|$)#';
+        }
+
+        return $lines;
     }
 
     /**
